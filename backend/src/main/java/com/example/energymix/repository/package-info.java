@@ -1,2 +1,2 @@
-/** Spring Data repositories for persisted entities. */
+/** Spring Data repositories. */
 package com.example.energymix.repository;
