@@ -46,6 +46,17 @@ npm run dev
 
 The Vite server runs at `http://localhost:5173` and calls the backend at `http://localhost:8080/api` by default.
 
+To point the frontend at another backend, set `VITE_API_BASE_URL` in `frontend/.env.local`, for example `VITE_API_BASE_URL=https://<backend-host>/api`.
+
+## Architecture and decisions
+
+- One monorepo with separate `backend/` and `frontend/` applications, as required.
+- Spring controllers handle HTTP and validation; services hold booking/calculation rules; repositories persist chargers and reservations. DTOs keep API payloads separate from JPA entities.
+- Generation data stays external and is calculated in memory. Daily mix summaries use UK calendar days and the assignment’s clean-source set. The best-window search uses the next 48 hours of half-hour intervals and reports unavailable when it cannot form a valid window.
+- Reservation ranges use `[start, end)`: bookings can be back-to-back, but cannot overlap for the same charger. PostgreSQL stores reservations; the service checks availability before saving.
+- No account system was added to keep the take-home focused. `X-Owner-Id` is a browser-generated UUID for demo ownership only, not authentication.
+- Times are displayed/entered in `Europe/London`. The API accepts offset-aware ISO date-times; PostgreSQL stores reservation instants as `TIMESTAMPTZ`.
+
 ## API
 
 All routes are prefixed with `/api`.
@@ -82,7 +93,7 @@ cd backend
 mvn test
 ```
 
-Tests cover mix calculations, clean-window selection and missing intervals, reservation service behavior, controller validation, and error mapping.
+Tests cover mix and clean-window calculations, missing/gapped forecast intervals, reservation creation and ownership-aware cancellation, overlap-query semantics, controller validation, API errors, and the frontend's tab navigation and UK-time conversion.
 
 Frontend checks:
 
@@ -91,5 +102,4 @@ cd frontend
 npm test
 npm run build
 ```
-
 
