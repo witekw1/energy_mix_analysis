@@ -13,18 +13,25 @@ import java.time.ZoneId;
 import java.util.*;
 
 
+/** Retrieves and calculates daily energy-mix summaries for Great Britain. */
 @Service
 public class MixCalculator {
     private final CarbonIntensityClient client;
     private static final Set<String> cleanSources = Set.of("nuclear", "hydro", "wind", "solar", "biomass");
 
+    /**
+     * Creates a calculator that retrieves generation data from the external API.
+     *
+     * @param client client used to request Carbon Intensity generation data
+     */
     public MixCalculator(CarbonIntensityClient client) {
         this.client = client;
     }
 
     /**
-     * Function that returns the energy mix for the next three days
-     * @return the EnergyMixReponse containing the data
+     * Returns average source shares for today and the next two UK calendar days.
+     *
+     * @return energy-mix summaries, with a {@code null} entry for a day with no API data
      */
     public EnergyMixResponse getNextThreeDays() {
         ZoneId ukZone = ZoneId.of("Europe/London");
@@ -40,14 +47,15 @@ public class MixCalculator {
     }
 
     /**
-     * Calulates the energy mix based on the API responses
-     * @param responses list of API responses
-     * @return A record containing the list of calculated data for each day; the list contains null if the API didn't return any data for a certain day
+     * Calculates daily averages from the API responses.
+     *
+     * @param responses one API response for each requested day
+     * @return a response containing one summary per requested day; a summary is {@code null} when that day's data is unavailable
      */
     private EnergyMixResponse calculate(List<CarbonIntensityApiResponse> responses) {
         List<EnergyMixResponse.DailyMix> dailyMixes = new ArrayList<>();
         for (var response: responses) {
-            if(response.data().isEmpty()) {
+            if(response == null || response.data() == null || response.data().isEmpty()) {
                 dailyMixes.add(null);
                 continue;
             }

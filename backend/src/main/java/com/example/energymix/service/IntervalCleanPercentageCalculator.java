@@ -6,14 +6,16 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.Set;
 
+/** Calculates the clean-energy share for one half-hour generation interval. */
 @Service
 public class IntervalCleanPercentageCalculator {
     private static final Set<String> cleanSources = Set.of("nuclear", "hydro", "wind", "solar", "biomass");
 
     /**
-     * Calculates the sum of clean energy percentages of all sources in a specified interval.
-     * @param interval The interval containing the energy sources data.
-     * @return The sum of clean energy source percentages.
+     * Calculates the sum of the clean energy source percentages in an interval.
+     *
+     * @param interval interval containing the generation-source percentages
+     * @return the combined percentage for biomass, nuclear, hydro, wind, and solar
      */
     public BigDecimal calculate(CarbonIntensityApiResponse.Interval interval) {
         BigDecimal sum = new BigDecimal(0);

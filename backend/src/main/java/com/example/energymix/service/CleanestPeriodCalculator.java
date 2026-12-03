@@ -3,35 +3,38 @@ package com.example.energymix.service;
 import com.example.energymix.client.CarbonIntensityClient;
 import com.example.energymix.client.dto.CarbonIntensityApiResponse;
 import com.example.energymix.dto.CleanestPeriodResponse;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
+/** Finds the future charging window with the highest average clean-energy share. */
 @Service
 public class CleanestPeriodCalculator {
     private final CarbonIntensityClient client;
     private final IntervalCleanPercentageCalculator calculator;
 
+    /**
+     * Creates a calculator using the generation API client and interval scorer.
+     *
+     * @param client client used to fetch the next 48 hours of generation data
+     * @param calculator calculates the clean-energy share of an interval
+     */
     public CleanestPeriodCalculator(CarbonIntensityClient client, IntervalCleanPercentageCalculator calculator) {
         this.client = client;
         this.calculator = calculator;
     }
 
     /**
-     * Returns the window of specified length that has the biggest average clean energy percentage.
-     * @param periodLength the length of the window.
-     * @return an Optional containing a CleanestPeriodResponse object with the calculated result
+     * Returns the future charging window with the highest average clean-energy share.
+     *
+     * @param periodLength requested window length in whole hours, from 1 to 6
+     * @return the best window, or empty if the forecast is missing or not continuous enough
      */
     public Optional<CleanestPeriodResponse> getCleanestPeriod(int periodLength) {
         ZoneId ukZone = ZoneId.of("Europe/London");
@@ -51,10 +54,11 @@ public class CleanestPeriodCalculator {
     }
 
     /**
-     * Calculates the window with the highest average clean energy percentage. Returns an empty Optional if any data is missing.
-     * @param response Response from the Carbon Intensity API supplied by getCleanestPeriod.
-     * @param periodLength the length of the window in hours.
-     * @return an Optional containing a CleanestPeriodResponse object with the calculated result
+     * Calculates the window with the highest average clean-energy share.
+     *
+     * @param response generation data returned by the Carbon Intensity API
+     * @param periodLength requested window length in whole hours
+     * @return the best window, or empty if the response is absent or has too few or discontinuous intervals
      */
     private Optional<CleanestPeriodResponse> calculate(CarbonIntensityApiResponse response, int periodLength) {
         if(response == null || response.data() == null) return Optional.empty();
